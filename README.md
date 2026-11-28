@@ -63,7 +63,7 @@ sudo dnf remove anaconda anaconda-install-env-deps isomd5sum livesys-scripts ope
 ### B. Default GNOME Utilities & Legacy Wallpapers
 Remove pre-installed GNOME apps you rarely open (Boxes, Maps, Weather, Scanner, Camera, Help) and wallpaper packs from older Fedora releases:
 ```bash
-sudo dnf remove f43-backgrounds-base f43-backgrounds-gnome f44-backgrounds-base f44-backgrounds-gnome gnome-boxes gnome-connections gnome-remote-desktop gnome-user-share gnome-calendar gnome-clocks gnome-maps gnome-weather simple-scan snapshot yelp rygel
+sudo dnf remove f43-backgrounds-base f43-backgrounds-gnome f44-backgrounds-base f44-backgrounds-gnome gnome-boxes gnome-connections gnome-remote-desktop gnome-user-share gnome-maps gnome-weather yelp rygel
 ```
 
 ### C. Accessibility Tools & Extra Language Input Engines
