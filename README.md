@@ -1,175 +1,261 @@
-# Fedora 45 GNOME Maintenance & Cleanup Guide
+# Fedora Workstation (GNOME) — Clean, Debloat & Reclaim Space
 
-A personal reference guide for managing packages, repositories, Flatpaks, and disk space on a dual-boot **Fedora 45 Workstation (GNOME)** system.
+A practical, human-friendly handbook to **audit, debloat, manage repositories, and reclaim gigabytes of disk space** on **Fedora Workstation (GNOME)**—built for **bare-metal and dual-boot setups** where every gigabyte counts.
 
----
-
-## Table of Contents
-1. [Initial Bloat & Package Removal](#1-initial-bloat--package-removal)
-2. [Repository Management (`dnf`)](#2-repository-management-dnf)
-3. [Software Setup (ONLYOFFICE)](#3-software-setup-onlyoffice)
-4. [Flatpak Maintenance](#4-flatpak-maintenance)
-5. [Disk Space & Cache Cleanup](#5-disk-space--cache-cleanup)
-6. [Routine Updates & Kernel Maintenance](#6-routine-updates--kernel-maintenance)
+> 💡 **How to use this guide:** Every command block below has a **one-click Copy button** in the top-right corner on GitHub. Nothing runs blindly—read what each section does, copy only what applies to your machine, and stay 100% in control.
 
 ---
 
-## 1. Initial Bloat & Package Removal
+## 🚦 Quick Navigation
+- [🛑 Golden Rules (Read First)](#-golden-rules-read-first)
+- [🔍 Step 1: Audit Disk Space & Installed Software](#-step-1-audit-disk-space--installed-software)
+- [🗑️ Step 2: Remove Unwanted Pre-Installed Bloat](#️-step-2-remove-unwanted-pre-installed-bloat)
+- [👻 Step 3: Clean Up Uninstalled Apps, Services & Leftovers](#-step-3-clean-up-uninstalled-apps-services--leftovers)
+- [📦 Step 4: Remove Broken or Unused Repositories](#-step-4-remove-broken-or-unused-repositories)
+- [📝 Step 5: Swap LibreOffice for ONLYOFFICE (Optional)](#-step-5-swap-libreoffice-for-onlyoffice-optional)
+- [📱 Step 6: Clean Up Flatpak Runtimes Safely](#-step-6-clean-up-flatpak-runtimes-safely)
+- [🚀 Step 7: Reclaim Gigabytes of Hidden User Cache](#-step-7-reclaim-gigabytes-of-hidden-user-cache)
+- [🔄 Step 8: Routine Updates, Kernels & Logs](#-step-8-routine-updates-kernels--logs)
 
-### Virtual Machine & Installer Remnants (Dual-Boot Hardware)
-Safe to remove when running Fedora directly on bare-metal hardware:
+---
+
+## 🛑 Golden Rules (Read First)
+
+Before deleting anything, keep these three safety rules in mind so you never break Fedora or your dual-boot setup:
+
+1. **Never bulk-delete `dnf repoquery --userinstalled`.** That list includes core system packages installed by Fedora during setup. Removing `systemd`, `gnome-shell`, `gdm`, `NetworkManager`, or `mesa` will break your desktop.
+2. **Always read DNF's confirmation screen.** Before typing `y`, check the **"Removing dependent packages"** list. If `gnome-shell` or `fedora-release-workstation` appears, press `n` immediately.
+3. **Protect your Dual-Boot files.** Never remove `grub2-*`, `shim-*`, `efibootmgr`, `os-prober`, or `ntfs-3g`, or you risk losing access to your other OS boot entry.
+
+---
+
+## 🔍 Step 1: Audit Disk Space & Installed Software
+
+Check how much free space you currently have and see what is installed before making changes.
+
+### Check available disk space on your Linux partition
 ```bash
-sudo dnf remove anaconda anaconda-install-env-deps isomd5sum livesys-scripts \
-  open-vm-tools-desktop qemu-guest-agent spice-vdagent spice-webdavd \
-  virtualbox-guest-additions hyperv-daemons
+df -h /
 ```
 
-### Unused GNOME Apps & Old Wallpapers
+### List all user-installed RPM packages
 ```bash
-sudo dnf remove f43-backgrounds-base f43-backgrounds-gnome \
-  f44-backgrounds-base f44-backgrounds-gnome \
-  gnome-boxes gnome-connections gnome-remote-desktop gnome-user-share \
-  gnome-calendar gnome-clocks gnome-maps gnome-weather \
-  simple-scan snapshot yelp rygel
+dnf repoquery --userinstalled
 ```
 
-### Extra Accessibility & Non-Latin Input Engines
+### Check if a specific command still exists on your system
 ```bash
-sudo dnf remove brltty orca speech-dispatcher \
-  ibus-anthy ibus-chewing ibus-hangul ibus-libpinyin ibus-m17n ibus-typing-booster
-```
-
-### Office Suites, OpenJDK & Unused Third-Party Tools
-```bash
-# Remove LibreOffice & OpenJDK
-sudo dnf remove "libreoffice*" unoconv "java-*openjdk*"
-
-# Remove Debian packaging tools & unused apps
-sudo dnf remove apt apt-libs dpkg anydesk filezilla mongodb-mongosh \
-  sherlock-project torbrowser-launcher antigravity
+which <command-name>
 ```
 
 ---
 
-## 2. Repository Management (`dnf`)
+## 🗑️ Step 2: Remove Unwanted Pre-Installed Bloat
 
-### Inspect Active Repositories
+Pick and choose only the categories you don't use. Each command is isolated so you keep complete control.
+
+### A. Virtual Machine & Installer Leftovers *(For Bare-Metal / Dual-Boot PCs)*
+If Fedora is installed directly on your laptop or desktop (not inside VirtualBox/VMware), you don't need hypervisor guest agents or live-USB installer scripts:
+```bash
+sudo dnf remove anaconda anaconda-install-env-deps isomd5sum livesys-scripts open-vm-tools-desktop qemu-guest-agent spice-vdagent spice-webdavd virtualbox-guest-additions hyperv-daemons
+```
+
+### B. Default GNOME Utilities & Legacy Wallpapers
+Remove pre-installed GNOME apps you rarely open (Boxes, Maps, Weather, Scanner, Camera, Help) and wallpaper packs from older Fedora releases:
+```bash
+sudo dnf remove f43-backgrounds-base f43-backgrounds-gnome f44-backgrounds-base f44-backgrounds-gnome gnome-boxes gnome-connections gnome-remote-desktop gnome-user-share gnome-calendar gnome-clocks gnome-maps gnome-weather simple-scan snapshot yelp rygel
+```
+
+### C. Accessibility Tools & Extra Language Input Engines
+If you don't use a screen reader, Braille display, or non-Latin IBus input engines:
+```bash
+sudo dnf remove brltty orca speech-dispatcher ibus-anthy ibus-chewing ibus-hangul ibus-libpinyin ibus-m17n ibus-typing-booster
+```
+
+### D. LibreOffice Suite *(If You Use Cloud Docs or Another Office Suite)*
+```bash
+sudo dnf remove "libreoffice*" unoconv
+```
+
+### E. Printer & Scanner Drivers *(Skip if you own a printer or scanner)*
+```bash
+sudo dnf remove cups cups-browsed cups-filters bluez-cups gutenprint gutenprint-cups hplip libsane-hpaio sane-backends-drivers-scanners system-config-printer-udev
+```
+
+---
+
+## 👻 Step 3: Clean Up Uninstalled Apps, Services & Leftovers
+
+Removing an RPM or manually extracted app doesn't always clear background systemd services, `/opt` folders, desktop shortcuts, or hidden config directories.
+
+### Uninstall any unwanted RPM package cleanly
+```bash
+sudo dnf remove <package-name> && sudo dnf autoremove
+```
+
+### Stop and disable a leftover background service
+```bash
+sudo systemctl stop <service-name> && sudo systemctl disable <service-name>
+```
+
+### Remove leftover user configs, app folders & custom desktop shortcuts
+*(Replace `<app-name>` with the software you removed)*
+```bash
+rm -rf ~/.<app-name> ~/.local/share/<app-name>* ~/.local/share/applications/*<app-name>*.desktop
+```
+
+### Remove manually installed `/opt` directories or system logs
+```bash
+sudo rm -rf /opt/<app-name> /etc/<app-name> /var/log/<app-name>*
+```
+
+---
+
+## 📦 Step 4: Remove Broken or Unused Repositories
+
+Old or broken third-party repositories slow down `dnf` metadata refreshes and can trigger `404` or dependency errors during upgrades.
+
+### View all active repositories
 ```bash
 dnf repolist
 ```
 
-### Locate Specific `.repo` Files
+### Find the exact `.repo` filename inside `/etc/yum.repos.d/`
+*(Useful when a repo file uses mixed capitalization)*
 ```bash
 grep -rn -i "<keyword>" /etc/yum.repos.d/
 ```
 
-### Remove Broken or Unused Repositories
+### List all `.repo` files manually
 ```bash
-# Remove broken Copr repositories
-sudo dnf copr remove hichambel/libfprint-galaxybook
+ls /etc/yum.repos.d/
+```
 
-# Delete manual repository files
-sudo rm -f /etc/yum.repos.d/AnyDesk-RPM.repo \
-  /etc/yum.repos.d/*antigravity*.repo \
-  /etc/yum.repos.d/onlyoffice.repo
+### Remove a broken or unused Copr repository
+```bash
+sudo dnf copr remove <username>/<project-name>
+```
+
+### Delete a third-party `.repo` file manually
+```bash
+sudo rm -f /etc/yum.repos.d/<exact-repo-filename>.repo
+```
+
+### Refresh DNF metadata and verify your clean repository list
+```bash
+sudo dnf clean all && dnf repolist
 ```
 
 ---
 
-## 3. Software Setup (ONLYOFFICE)
+## 📝 Step 5: Swap LibreOffice for ONLYOFFICE (Optional)
 
-### Install ONLYOFFICE Desktop Editors (Fedora 45 Copr RPM)
+If you removed LibreOffice and want a free, open-source offline suite with a modern tabbed UI and native `.docx`, `.xlsx`, and `.pptx` support:
+
+### Option A: Install via Flatpak *(Cleanest, Zero Repo Conflicts)*
 ```bash
-sudo dnf copr enable anudeepd/onlyoffice
-sudo dnf install onlyoffice-desktopeditors
+flatpak install flathub org.onlyoffice.desktopeditors
 ```
 
-### Launch via Terminal
+### Option B: Install via Fedora Copr RPM *(Recommended for Fedora 45+)*
+```bash
+sudo dnf copr enable anudeepd/onlyoffice && sudo dnf install onlyoffice-desktopeditors
+```
+
+### Option C: Install Standalone `.rpm` Directly *(No Repo Added)*
+```bash
+wget https://github.com && sudo rpm -ivh --nodigest ./onlyoffice-desktopeditors.x86_64.rpm
+```
+
+### Launch ONLYOFFICE from your terminal
 ```bash
 desktopeditors
 ```
 
 ---
 
-## 4. Flatpak Maintenance
+## 📱 Step 6: Clean Up Flatpak Runtimes Safely
 
-*Active Flatpak Apps Kept:* **Google Chrome**, **Extension Manager**, **Obsidian**, **Telegram**.
+Flatpak apps share background libraries (`Freedesktop Platform`, `GNOME Platform`, `Mesa`, `VAAPI`, and codecs). You **never** need to manually guess which ones to delete—Flatpak tracks dependencies automatically.
 
-### List Installed Apps (Excluding Runtimes)
+### List only your actual installed apps *(hides technical runtimes)*
 ```bash
 flatpak list --app
 ```
 
-### Remove Unused Runtimes & Orphaned SDKs
-Automatically keeps all dependencies required by installed apps while removing orphaned components:
+### Safely remove unused runtimes & orphaned SDKs *(keeps everything your apps need)*
 ```bash
 flatpak uninstall --unused
 ```
 
-### Check Flatpak Storage Usage
+### Check total disk space used by Flatpak
 ```bash
 du -sh /var/lib/flatpak
 ```
 
 ---
 
-## 5. Disk Space & Cache Cleanup
+## 🚀 Step 7: Reclaim Gigabytes of Hidden User Cache
 
-### Check Partition Usage
-```bash
-df -h /
-```
+Browser caches, package managers, and dev tools quietly accumulate gigabytes inside `~/.cache` and `~/.local/share`. Clearing cache folders will **not** delete bookmarks, passwords, or source code.
 
-### Identify Largest User Directories
+### Find the largest folders in `~/.cache` and `~/.local/share`
 ```bash
 du -sh ~/.cache ~/.local/share/* | sort -hr | head -n 10
+```
+```bash
 du -sh ~/.cache/* | sort -hr | head -n 15
 ```
 
-### Clear Application & Browser Caches
-*(Close Firefox and Chrome before running)*
+### Clear browser, GNOME Software & system tool caches
+> ⚠️ **Tip:** Close Firefox and Chrome first so open cache files unlock properly.
 ```bash
-rm -rf ~/.cache/mozilla ~/.cache/gnome-software ~/.cache/torbrowser \
-  ~/.cache/debuginfod_client ~/.cache/thumbnails ~/.cache/libdnf5
+rm -rf ~/.cache/mozilla ~/.cache/gnome-software ~/.cache/debuginfod_client ~/.cache/thumbnails ~/.cache/libdnf5
 ```
 
-### Clear Developer & Build Caches
+### Clear common developer tool caches *(pip, Electron, TypeScript, Playwright)*
 ```bash
-rm -rf ~/.cache/ms-playwright-go ~/.cache/pip ~/.cache/opencode \
-  ~/.cache/electron ~/.cache/typescript
+rm -rf ~/.cache/pip ~/.cache/electron ~/.cache/typescript ~/.cache/ms-playwright-go
 ```
 
-### Remove Leftover Data from Uninstalled Apps
+###Prune unused pnpm store packages (If you use pnpm)
 ```bash
-rm -rf ~/.local/share/antigravity-app ~/.local/share/torbrowser ~/.anydesk
-sudo rm -rf /etc/anydesk /var/log/anydesk* /opt/antigravity
+bash pnpm store prune 
 ```
 
-### Prune `pnpm` Package Store
-```bash
-pnpm store prune
-```
+## 🔄 Step 8: Routine Updates, Kernels & Logs
 
----
+Run these commands monthly (or after major system upgrades) to keep Fedora Workstation fast, updated, and lean.
 
-## 6. Routine Updates & Kernel Maintenance
-
-### Full System Upgrade
+### Upgrade all packages and refresh metadata
 ```bash
 sudo dnf upgrade --refresh
 ```
 
-### Clean DNF Metadata & Orphaned Dependencies
+### Remove orphaned dependencies & clear downloaded `.rpm` cache
 ```bash
 sudo dnf autoremove && sudo dnf clean all
 ```
 
-### Check Installed Linux Kernels
+### Check installed Linux kernels *(Fedora keeps up to 3 as a safety net)*
 ```bash
 rpm -q kernel-core
 ```
 
-### Vacuum Systemd Journal Logs (Limit to 100 MB)
+### Trim old systemd logs down to 100 MB
 ```bash
 sudo journalctl --vacuum-size=100M
+```
+
+### Prune unused Docker images & build cache *(If you use Docker)*
+```bash
+docker system df
+```
+```bash
+docker system prune
+```
+
+### Verify your final free disk space
+```bash
+df -h /
 ```
