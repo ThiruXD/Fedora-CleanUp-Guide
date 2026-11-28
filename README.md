@@ -259,3 +259,25 @@ docker system prune
 ```bash
 df -h /
 ```
+
+## 🤝 Contributing
+
+Contributions are always welcome! If you know other safe-to-remove bloatware packages, Fedora GNOME tweaks, or disk-cleanup commands that helped you, feel free to share them with the community.
+
+### How to Contribute
+1. **Fork** this repository.
+2. **Create a new branch** for your addition or fix:
+   ```bash
+   git checkout -b add-cleanup-tip
+   ```
+3. **Update `README.md`** following the existing format (keep command blocks clean without comments so GitHub's one-click copy works smoothly).
+4. **Commit and push** your changes:
+   ```bash
+   git commit -m "Add <your-tip-or-package> to cleanup guide"
+   git push origin add-cleanup-tip
+   ```
+5. **Open a Pull Request** describing what the command does and which Fedora version you tested it on.
+
+> 💡 **Safety Note for Contributors:** Please avoid suggesting commands that remove core system dependencies, bootloader files (`grub2`, `shim`, `efibootmgr`), or desktop environment essentials (`gnome-shell`, `gdm`, `NetworkManager`).
+
+---
